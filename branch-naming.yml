@@ -1,0 +1,22 @@
+name: Branch Naming Convention
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  check-branch-name:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate branch name
+        run: |
+          BRANCH="${{ github.head_ref }}"
+
+          if [[ "$BRANCH" =~ ^(feature|bugfix|hotfix|docs)/[a-z0-9-]+$ ]]; then
+            echo "Valid branch name: $BRANCH"
+          else
+            echo "Invalid branch name: $BRANCH"
+            echo "Branch must follow: feature/<name>, bugfix/<name>, hotfix/<name>, or docs/<name>"
+            exit 1
+          fi
