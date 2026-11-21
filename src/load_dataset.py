@@ -1,5 +1,3 @@
-"""Simple loader for local SIFT vector files."""
-
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +7,6 @@ VECTOR_DIM = 128
 
 
 def read_fvecs(filename):
-    """Read a standard SIFT .fvecs file."""
     data = np.fromfile(filename, dtype=np.uint8)
     if data.size == 0:
         raise ValueError("SIFT file is empty")
@@ -127,15 +124,6 @@ def load_sift_dataset(
         Shape (N, 128), dtype float32.
     queries : numpy.ndarray
         Shape (Q, 128), dtype float32.
-
-    Example
-    -------
-    database, queries = load_sift_dataset(
-        "data",
-        num_database_vectors=10000,
-        num_query_vectors=100,
-        random_seed=42,
-    )
     """
     dataset_dir = Path(dataset_dir)
 
