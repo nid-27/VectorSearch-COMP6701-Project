@@ -1,0 +1,50 @@
+{
+  "settings": {
+    "data_root": "data/sift",
+    "m": 8,
+    "subspace": 0,
+    "k": 256,
+    "ks": [
+      16,
+      64,
+      256
+    ],
+    "ns": [
+      1000,
+      2000,
+      5000,
+      10000
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "subset_seed": 0,
+    "seed": 0,
+    "curve_iters": 50,
+    "n_iter": 25,
+    "tol": 0.0001,
+    "repeats": 5,
+    "warmup": 1,
+    "out": "results"
+  },
+  "environment": {
+    "timestamp": "2026-11-29T19:22:46",
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "AMD Ryzen 9 270 w/ Radeon 780M Graphics",
+    "logical_cores": 16,
+    "blas": "scipy-openblas 0.3.34.237.2",
+    "blas_thread_env": {
+      "OMP_NUM_THREADS": "unset",
+      "OPENBLAS_NUM_THREADS": "unset",
+      "MKL_NUM_THREADS": "unset"
+    }
+  },
+  "training_data": "siftsmall_base (never the queries)"
+}

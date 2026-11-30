@@ -1,0 +1,86 @@
+{
+  "description": "Exact top-k ground truth (squared L2, float64, ties -> smaller index). gt ids index the subset; subset_*.npy maps them to siftsmall_base rows.",
+  "settings": {
+    "data_root": "data/sift",
+    "sizes": [
+      1000,
+      2000,
+      5000,
+      10000
+    ],
+    "seed": 0,
+    "k": 100,
+    "n_queries": 100,
+    "dtype": "float64",
+    "subset_rule": "sorted(first N of default_rng(seed).permutation(10000)); nested"
+  },
+  "environment": {
+    "timestamp": "2026-11-29T19:22:44",
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "AMD Ryzen 9 270 w/ Radeon 780M Graphics",
+    "logical_cores": 16,
+    "blas": "scipy-openblas 0.3.34.237.2",
+    "blas_thread_env": {
+      "OMP_NUM_THREADS": "unset",
+      "OPENBLAS_NUM_THREADS": "unset",
+      "MKL_NUM_THREADS": "unset"
+    }
+  },
+  "files": {
+    "N1000_seed0": {
+      "gt": "gt_N1000_seed0.npy",
+      "gt_dist": "gt_N1000_seed0_dist.npy",
+      "subset": "subset_N1000_seed0.npy",
+      "shape": [
+        100,
+        100
+      ],
+      "nested_in_previous_size": null,
+      "queries_with_tie_at_rank10": 0,
+      "queries_with_tie_at_rank100": 0,
+      "mean_nn1_sq_dist": 72145.77
+    },
+    "N2000_seed0": {
+      "gt": "gt_N2000_seed0.npy",
+      "gt_dist": "gt_N2000_seed0_dist.npy",
+      "subset": "subset_N2000_seed0.npy",
+      "shape": [
+        100,
+        100
+      ],
+      "nested_in_previous_size": true,
+      "queries_with_tie_at_rank10": 0,
+      "queries_with_tie_at_rank100": 0,
+      "mean_nn1_sq_dist": 64794.88
+    },
+    "N5000_seed0": {
+      "gt": "gt_N5000_seed0.npy",
+      "gt_dist": "gt_N5000_seed0_dist.npy",
+      "subset": "subset_N5000_seed0.npy",
+      "shape": [
+        100,
+        100
+      ],
+      "nested_in_previous_size": true,
+      "queries_with_tie_at_rank10": 0,
+      "queries_with_tie_at_rank100": 0,
+      "mean_nn1_sq_dist": 52446.63
+    },
+    "N10000_seed0": {
+      "gt": "gt_N10000_seed0.npy",
+      "gt_dist": "gt_N10000_seed0_dist.npy",
+      "subset": "subset_N10000_seed0.npy",
+      "shape": [
+        100,
+        100
+      ],
+      "nested_in_previous_size": true,
+      "queries_with_tie_at_rank10": 0,
+      "queries_with_tie_at_rank100": 0,
+      "mean_nn1_sq_dist": 43417.79
+    }
+  }
+}
