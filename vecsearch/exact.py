@@ -107,18 +107,6 @@ def knn(
         dist += xb_norm[None, :]
         np.maximum(dist, 0.0, out=dist)  # clamp tiny negatives from cancellation
         out_d[start:stop], out_i[start:stop] = _topk_rows(dist, kk)
-        roundoff = (4 * np.finfo(dtype).eps * xb.shape[1]
-                    * (sq_norms(qb, dtype) + xb_norm.max()))
-        rescore = np.flatnonzero(out_d[start:stop, 0] <= roundoff)
-        # Re-score near-zero candidates directly so norm-expansion cancellation does not
-        # report a non-zero distance for an exact match.
-        for row in rescore:
-            ids = out_i[start + row]
-            delta = qb[row] - xb[ids]
-            direct = np.einsum("ij,ij->i", delta, delta)
-            order = np.lexsort((ids, direct))
-            out_i[start + row] = ids[order]
-            out_d[start + row] = direct[order]
 
     if single:
         return out_d[0], out_i[0]

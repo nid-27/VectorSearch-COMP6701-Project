@@ -1,19 +1,18 @@
 # Vector Search Project Tracker
 
-Update the **Status** column as work progresses. “Done” items cover implementation and
-the recorded SIFT10K experiment; pending items are the remaining analysis and submission
-deliverables.
+Update the **Status** column as work progresses. The PQ/ADC index implementation is done;
+the evaluation and submission items assigned to Jane and Vedant remain pending.
 
 | ID | Workstream | Task | Status | Notes / evidence | Depends on |
 |---|---|---|---|---|---|
 | IMP-01 | Implementation | Exact nearest-neighbor baseline | Done | Squared-L2 exact search with deterministic tie handling. [Implementation](./vecsearch/exact.py) | — |
 | IMP-02 | Implementation | K-means clustering | Done | Lloyd algorithm used to train each PQ subspace codebook. [Implementation](./vecsearch/kmeans.py) | — |
 | IMP-03 | Implementation | Product quantization and ADC lookup search | Done | Subspace codebooks, uint8 codes, asymmetric query-to-codebook distance tables. [Implementation](./vecsearch/pq.py) | — |
-| EXP-01 | Experiments | SIFT10K sweep across database sizes and compression levels | Done | N=1000/2000/5000/10000; m=4/8/16/32; K=64; 8 iterations; seed=0; 2 timed repeats. [Results](./results/pq_comparison.csv), [metadata](./results/pq_comparison_meta.json) | — |
-| EXP-02 | Experiments | Recall@10 against exact neighbors | Done | At N=10000, recall ranges from 0.300 to 0.754. [Results](./results/pq_comparison.csv) | — |
-| EXP-03 | Experiments | Index/query timing and total stored-byte accounting | Done | Includes PQ codebooks, codes, and optional retained originals; the recorded sweep retained no originals. [Results](./results/pq_comparison.csv), [metadata](./results/pq_comparison_meta.json) | — |
-| VAL-01 | Validation | Correctness tests and reproducibility instructions | Done | Full test suite passed: 62 tests. Commands and settings are in the [README](./README.md). | — |
-| SUB-01 | Analysis | State the research question and interpret recall-speed-memory results | Pending | Suggested question: how do m and N affect recall@10, build/query time, and total bytes versus exact search? Discuss slower PQ queries observed at N=10000. | — |
+| EXP-01 | Experiments | SIFT10K sweep across database sizes and compression levels | Pending | Jane and Vedant to run controlled N and m/K configurations with fixed seeds and documented training budget. | — |
+| EXP-02 | Experiments | Recall@10 against exact neighbors | Pending | Jane to implement/evaluate recall@10 against exact top-10 IDs. | — |
+| EXP-03 | Experiments | Index/query timing and total stored-byte accounting | Pending | Vedant to measure indexing/query times and account for codes, codebooks, and any retained originals. | — |
+| VAL-01 | Validation | PQ/ADC correctness tests and configuration validation | Pending | Jane to add direct lookup-distance checks and validate results across configurations. | — |
+| SUB-01 | Analysis | State the research question and interpret recall-speed-memory results | Pending | Interpret measured recall, build/query time, and storage once the evaluation is complete. | EXP-01, EXP-02, EXP-03 |
 | SUB-02 | Analysis | Create report-ready PQ comparison plots | Pending | Plot recall, index/query time, and total bytes against m and N from the recorded CSV. | EXP-01 |
 | SUB-03 | Report | Write and compile the four-page LaTeX report | Pending | Include methods, controlled settings, results, limitations/negative result, reproducibility, and contributions. | SUB-01, SUB-02, SUB-04 |
 | SUB-04 | Team | Document participant contributions | Pending | Collect participant names and actual work completed, then add a contribution statement to the report. | — |

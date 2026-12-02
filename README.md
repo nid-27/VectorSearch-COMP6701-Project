@@ -45,59 +45,24 @@ python -m unittest discover tests -v
 | `python -m scripts.make_ground_truth` | `results/gt_N{N}_seed0.npy` (exact top-100 ids, indexing the subset), `results/gt_N{N}_seed0_dist.npy`, `results/subset_N{N}_seed0.npy` (base rows of the subset), `results/gt_manifest_seed0.json`, for N in {1000, 2000, 5000, 10000} |
 | `python -m scripts.bench_exact` | `results/exact_timing.csv`, `results/exact_timing_meta.json` |
 | `python -m scripts.bench_kmeans` | `results/kmeans_curves.csv`, `results/kmeans_curve_runs.csv`, `results/kmeans_timing.csv`, `results/kmeans_meta.json` |
-| `python -m scripts.bench_pq` | `results/pq_comparison.csv`, `results/pq_comparison_meta.json` |
 | `python -m scripts.plot_results` | `figures/exact_query_time_vs_N.{png,pdf}`, `figures/kmeans_inertia_vs_iter.{png,pdf}`, `figures/kmeans_time.{png,pdf}` |
 
 Every script takes `--help`; seeds, sizes and repeat counts are arguments, and are saved
 with the results together with the CPU, core count, BLAS and library versions.
 
-### Using the ground truth (for PQ / recall experiments)
-
-```python
-import numpy as np
-from vecsearch.data import load_sift, subset
-
-data = load_sift()
-db, ids = subset(data["base"], 5000, seed=0)      # identical to results/subset_N5000_seed0.npy
-gt = np.load("results/gt_N5000_seed0.npy")        # (100, 100): row q = exact neighbours of query q
-# pred: (100, >=10) neighbour ids returned by your method on `db`
-recall_at_10 = np.mean([len(set(pred[q, :10]) & set(gt[q, :10])) / 10 for q in range(100)])
-```
-
-Subsets are nested for a fixed seed (the N=1000 subset is inside the N=2000 subset, ...),
-and N=10000 is the full base in its original order.
-
-### Product quantization and comparison
+### Product quantization and ADC
 
 `PQIndex` trains a separate k-means codebook for each of `m` equal-width vector
 sub-spaces, stores one uint8 centroid ID per sub-space, then ranks vectors using
 asymmetric squared-L2 lookup tables. `m` controls the code size (`m` bytes/vector
-with up to 256 centroids); the codebooks are float32 and included in memory totals.
-Original vectors are not retained by default. `retain_vectors=True` retains them
-and includes their bytes in `memory_bytes()`; search still uses PQ distances.
+with up to 256 centroids); the codebooks are float32.
 
 ```python
 from vecsearch.pq import PQIndex
 
 index = PQIndex(dim=128, m=8, n_centroids=256, n_iter=25, seed=0).fit(db)
 approx_dist, pred = index.search(query, k=10)
-print(index.memory_bytes())  # codebooks, codes, optional originals, and total
 ```
-
-Run the SIFT accuracy/speed/memory sweep (default: N in {1000, 2000, 5000,
-10000}, m in {4, 8, 16, 32}) with:
-
-```bash
-python -m scripts.bench_pq
-```
-
-The script writes `results/pq_comparison.csv` and
-`results/pq_comparison_meta.json`. Each row includes recall@k against exact
-float64 neighbors, PQ training+encoding time, query time, codebook/code/original
-storage, and the matching exact-index time and storage. Query vectors are never
-used to train the codebooks. At SIFT10K scale, PQ's Python/NumPy scan can be
-slower than the optimized exact BLAS scan; use the recorded timings rather than
-assuming a speedup. The comparison still shows the memory/recall trade-off.
 
 ### API reference
 
