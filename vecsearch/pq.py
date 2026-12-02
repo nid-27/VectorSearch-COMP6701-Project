@@ -22,7 +22,6 @@ class PQIndex:
         n_centroids: int = 256,
         n_iter: int = 25,
         seed: int = 0,
-        retain_vectors: bool = False,
     ):
         if isinstance(dim, bool) or not isinstance(dim, (int, np.integer)) or dim < 1:
             raise ValueError(f"dim must be a positive integer, got {dim!r}")
@@ -36,19 +35,14 @@ class PQIndex:
             raise ValueError(f"n_centroids must be an integer in [1, 256], got {n_centroids!r}")
         if isinstance(n_iter, bool) or not isinstance(n_iter, (int, np.integer)) or n_iter < 0:
             raise ValueError(f"n_iter must be a non-negative integer, got {n_iter!r}")
-        if not isinstance(retain_vectors, (bool, np.bool_)):
-            raise ValueError("retain_vectors must be a boolean")
-
         self.dim = int(dim)
         self.m = int(m)
         self.n_centroids = int(n_centroids)
         self.n_iter = int(n_iter)
         self.seed = int(seed)
-        self.retain_vectors = bool(retain_vectors)
         self.subdim = self.dim // self.m
         self.codebooks_: np.ndarray | None = None
         self.codes_: np.ndarray | None = None
-        self._vectors: np.ndarray | None = None
 
     @property
     def ntotal(self) -> int:
@@ -84,7 +78,6 @@ class PQIndex:
 
         self.codebooks_ = codebooks
         self.codes_ = codes
-        self._vectors = vectors32.copy() if self.retain_vectors else None
         return self
 
     def approximate_distances(
@@ -132,23 +125,6 @@ class PQIndex:
         if single:
             return out_d[0], out_i[0]
         return out_d, out_i
-
-    def memory_bytes(self) -> dict[str, int]:
-        """Stored array sizes, including codebooks and optional retained originals."""
-        self._require_fitted()
-        codebooks_bytes = int(self.codebooks_.nbytes)
-        codes_bytes = int(self.codes_.nbytes)
-        vectors_bytes = 0 if self._vectors is None else int(self._vectors.nbytes)
-        return {
-            "codebooks_bytes": codebooks_bytes,
-            "codes_bytes": codes_bytes,
-            "original_vectors_bytes": vectors_bytes,
-            "total_bytes": codebooks_bytes + codes_bytes + vectors_bytes,
-        }
-
-    def nbytes(self) -> int:
-        """Total bytes held by the index's NumPy arrays."""
-        return self.memory_bytes()["total_bytes"]
 
     def _require_fitted(self) -> None:
         if self.codebooks_ is None or self.codes_ is None:
