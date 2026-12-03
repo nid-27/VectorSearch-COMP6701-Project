@@ -1,6 +1,4 @@
-"""Exact (brute-force) k-nearest-neighbour search under squared Euclidean distance.
-
-"""
+"""Exact (brute-force) k-nearest-neighbour search under squared Euclidean distance."""
 
 from __future__ import annotations
 
@@ -18,9 +16,7 @@ def _check_k(k) -> int:
 
 
 def _topk_rows(dist: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
-    """Row-wise k smallest entries of ``dist`` (b x N), ascending, ties -> smaller column index.
-
-    """
+    """Row-wise k smallest entries of ``dist`` (b x N), ascending, ties -> smaller column index."""
     b, n = dist.shape
     if k == 1:
         # argmin returns the first (= smallest-index) minimum: deterministic by definition.
@@ -62,9 +58,7 @@ def knn(
     dtype=np.float64,
     base_sq_norms: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Exact k nearest neighbours of each query in ``base`` (squared L2).
-
-    """
+    """Exact k nearest neighbours of each query in ``base`` (squared L2)."""
     k = _check_k(k)
     dtype = np.dtype(dtype)
     if dtype not in (np.float32, np.float64):
@@ -78,15 +72,23 @@ def knn(
     if q.ndim != 2 or xb.ndim != 2:
         raise ValueError(f"queries and base must be 2-D, got {q.shape} and {xb.shape}")
     if q.shape[1] != xb.shape[1]:
-        raise ValueError(f"dimension mismatch: queries D={q.shape[1]}, base D={xb.shape[1]}")
+        raise ValueError(
+            f"dimension mismatch: queries D={q.shape[1]}, base D={xb.shape[1]}"
+        )
     n_base = xb.shape[0]
     if n_base == 0:
         raise ValueError("base is empty")
     kk = min(k, n_base)
 
-    xb_norm = sq_norms(xb, dtype) if base_sq_norms is None else np.asarray(base_sq_norms, dtype)
+    xb_norm = (
+        sq_norms(xb, dtype)
+        if base_sq_norms is None
+        else np.asarray(base_sq_norms, dtype)
+    )
     if xb_norm.shape != (n_base,):
-        raise ValueError(f"base_sq_norms must have shape ({n_base},), got {xb_norm.shape}")
+        raise ValueError(
+            f"base_sq_norms must have shape ({n_base},), got {xb_norm.shape}"
+        )
 
     n_q = q.shape[0]
     if batch_size is None:
@@ -107,6 +109,22 @@ def knn(
         dist += xb_norm[None, :]
         np.maximum(dist, 0.0, out=dist)  # clamp tiny negatives from cancellation
         out_d[start:stop], out_i[start:stop] = _topk_rows(dist, kk)
+        roundoff = (
+            4
+            * np.finfo(dtype).eps
+            * xb.shape[1]
+            * (sq_norms(qb, dtype) + xb_norm.max())
+        )
+        rescore = np.flatnonzero(out_d[start:stop, 0] <= roundoff)
+        # Re-score near-zero candidates directly so norm-expansion cancellation does not
+        # report a non-zero distance for an exact match.
+        for row in rescore:
+            ids = out_i[start + row]
+            delta = qb[row] - xb[ids]
+            direct = np.einsum("ij,ij->i", delta, delta)
+            order = np.lexsort((ids, direct))
+            out_i[start + row] = ids[order]
+            out_d[start + row] = direct[order]
 
     if single:
         return out_d[0], out_i[0]
@@ -114,9 +132,7 @@ def knn(
 
 
 class ExactIndex:
-    """Flat (brute-force) index: stores the original float32 vectors and scans them all.
-
-    """
+    """Flat (brute-force) index: stores the original float32 vectors and scans them all."""
 
     def __init__(self, dim: int, dtype=np.float64):
         if dim < 1:
@@ -146,8 +162,14 @@ class ExactIndex:
         """Exact k-NN of ``queries`` among the stored vectors; see ``knn`` for the outputs."""
         if self.ntotal == 0:
             raise ValueError("index is empty; call add() first")
-        return knn(queries, self._x, k=k, batch_size=batch_size, dtype=self.dtype,
-                   base_sq_norms=self._norms)
+        return knn(
+            queries,
+            self._x,
+            k=k,
+            batch_size=batch_size,
+            dtype=self.dtype,
+            base_sq_norms=self._norms,
+        )
 
     def nbytes(self) -> int:
         """Bytes of stored original vectors: ntotal x dim x 4 (float32)."""
