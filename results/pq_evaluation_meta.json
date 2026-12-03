@@ -1,0 +1,43 @@
+{
+  "environment": {
+    "timestamp": "2026-12-02T22:45:52",
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "AMD Ryzen AI 7 350 w/ Radeon 860M",
+    "logical_cores": 16,
+    "blas": "scipy-openblas 0.3.34.237.2",
+    "blas_thread_env": {
+      "OMP_NUM_THREADS": "unset",
+      "OPENBLAS_NUM_THREADS": "unset",
+      "MKL_NUM_THREADS": "unset"
+    }
+  },
+  "dataset": "ANN_SIFT10K siftsmall",
+  "data_root": "C:\\Jevin Laptop Backup\\Jane\\1. Concordia\\1. Fall 2026\\3. AI\\Project\\VectorSearch-COMP6701-Project-develop (1)\\VectorSearch-COMP6701-Project-develop\\data\\sift",
+  "sizes": [
+    1000,
+    2000,
+    5000,
+    10000
+  ],
+  "m_values": [
+    4,
+    8,
+    16,
+    32
+  ],
+  "centroids": [
+    16,
+    64
+  ],
+  "n_iter": 15,
+  "seed": 0,
+  "recall_k": 10,
+  "repeats": 3,
+  "warmup": 1,
+  "storage_definition": "encoded uint8 codes + float32 codebooks; optional retained float32 originals",
+  "ground_truth": "exact squared-L2 top-k from vecsearch.exact.knn, query vectors excluded from PQ training",
+  "output_csv": "results\\pq_evaluation.csv"
+}
