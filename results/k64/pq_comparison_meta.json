@@ -1,0 +1,42 @@
+{
+  "settings": {
+    "data_root": "data/sift",
+    "sizes": [
+      1000,
+      2000,
+      5000,
+      10000
+    ],
+    "subquantizers": [
+      4,
+      8,
+      16,
+      32
+    ],
+    "n_centroids": 64,
+    "n_iter": 25,
+    "k": 10,
+    "seed": 0,
+    "repeats": 5,
+    "warmup": 1,
+    "retain_originals": false,
+    "out": "results/k64"
+  },
+  "environment": {
+    "timestamp": "2026-12-03T10:03:15",
+    "python": "3.14.5",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 7 250 w/ Radeon 780M Graphics",
+    "logical_cores": 16,
+    "blas": "scipy-openblas 0.3.34.237.2",
+    "blas_thread_env": {
+      "OMP_NUM_THREADS": "unset",
+      "OPENBLAS_NUM_THREADS": "unset",
+      "MKL_NUM_THREADS": "unset"
+    }
+  },
+  "memory_accounting": "PQ total includes uint8 vector codes, float32 codebooks, and retained float32 originals when requested. Exact total includes float32 vectors and cached squared norms.",
+  "training_data": "database subset; query vectors are never used for training"
+}
