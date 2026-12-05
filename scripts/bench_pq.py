@@ -18,7 +18,7 @@ from scripts._common import environment, summarize, time_repeats
 from vecsearch.data import DEFAULT_SIFT_ROOT, load_sift, subset
 from vecsearch.exact import ExactIndex
 from vecsearch.pq import PQIndex
-
+from vecsearch.evaluation import recall_at_k
 
 def write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
@@ -29,16 +29,6 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def recall_at_k(predicted: np.ndarray, truth: np.ndarray, k: int) -> float:
-    """Mean fraction of exact top-k IDs recovered by an approximate result."""
-    return float(
-        np.mean(
-            [
-                len(set(predicted[row, :k]) & set(truth[row, :k])) / k
-                for row in range(len(truth))
-            ]
-        )
-    )
 
 
 def main(argv=None) -> None:
