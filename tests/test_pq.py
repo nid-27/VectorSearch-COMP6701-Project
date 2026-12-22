@@ -26,6 +26,24 @@ class TestPQIndex(unittest.TestCase):
         expected = ((decoded - query) ** 2).sum(axis=1)
         np.testing.assert_allclose(index.approximate_distances(query), expected)
 
+    def test_lookup_distances_match_decoded_vectors_with_many_subspaces(self):
+        # Many sub-spaces and a large codebook exercise the per-sub-space table layout.
+        rng = np.random.default_rng(7)
+        base = rng.normal(size=(600, 64)).astype(np.float32)
+        queries = rng.normal(size=(9, 64)).astype(np.float32)
+        index = PQIndex(64, m=16, n_centroids=256, n_iter=2, seed=1).fit(base)
+        decoded = np.concatenate(
+            [index.codebooks_[j, index.codes_[:, j]] for j in range(index.m)], axis=1
+        ).astype(np.float64)
+        expected = ((queries.astype(np.float64)[:, None, :] - decoded[None]) ** 2).sum(axis=2)
+        for batch_size in (1, 4, 64):
+            np.testing.assert_allclose(
+                index.approximate_distances(queries, batch_size=batch_size),
+                expected,
+                rtol=1e-12,
+                atol=1e-9,
+            )
+
     def test_search_is_sorted_and_returns_lookup_topk(self):
         index = PQIndex(8, m=4, n_centroids=3, n_iter=3, seed=0).fit(self.base)
         distances = index.approximate_distances(self.queries)
