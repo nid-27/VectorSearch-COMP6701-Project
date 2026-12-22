@@ -32,11 +32,11 @@
     "out": "results"
   },
   "environment": {
-    "timestamp": "2026-11-29T19:22:46",
+    "timestamp": "2026-12-21T22:51:36",
     "python": "3.12.10",
     "numpy": "2.5.5",
     "scipy": "1.18.1",
-    "platform": "Windows-11-10.0.26200-SP0",
+    "platform": "Windows-11-10.0.26300-SP0",
     "cpu": "AMD Ryzen 9 270 w/ Radeon 780M Graphics",
     "logical_cores": 16,
     "blas": "scipy-openblas 0.3.34.237.2",

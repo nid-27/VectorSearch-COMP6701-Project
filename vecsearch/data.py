@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Single place where the dataset location is defined (CLAUDE.md section 1.1).
+# Single place where the dataset location is defined
 # Relative to the repository root; scripts expose it as a --data-root argument.
 DEFAULT_SIFT_ROOT = "data/sift"
 
@@ -109,7 +109,7 @@ def _check_sift_array(name: str, x: np.ndarray, expected_shape: tuple[int, int])
 def load_sift(root: str | Path = DEFAULT_SIFT_ROOT) -> dict[str, np.ndarray]:
     """Load the SIFT10K ("siftsmall") base and query vectors.
 
-    Only ``siftsmall_base.fvecs`` and ``siftsmall_query.fvecs`` are used (CLAUDE.md 1.1);
+    Only ``siftsmall_base.fvecs`` and ``siftsmall_query.fvecs`` are used;
     the learn set and the official ground truth are deliberately ignored.
 
     Parameters
