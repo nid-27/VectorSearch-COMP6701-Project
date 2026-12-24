@@ -33,7 +33,7 @@ class TestVecsIO(unittest.TestCase):
         write_fvecs(self.tmp / "a.fvecs", x)
         y = read_fvecs(self.tmp / "a.fvecs")
         self.assertEqual(y.dtype, np.float32)
-        np.testing.assert_array_equal(x, y)  # bit-exact: no conversion should happen
+        np.testing.assert_array_equal(x, y)
 
     def test_ivecs_roundtrip(self):
         x = np.random.default_rng(1).integers(-1000, 1000, size=(11, 7)).astype(np.int32)
@@ -43,7 +43,6 @@ class TestVecsIO(unittest.TestCase):
         np.testing.assert_array_equal(x, y)
 
     def test_file_layout_matches_texmex_spec(self):
-        # One vector [1.5, 2.0] must be: int32 2, float32 1.5, float32 2.0 (little-endian).
         write_fvecs(self.tmp / "b.fvecs", np.array([[1.5, 2.0]]))
         raw = (self.tmp / "b.fvecs").read_bytes()
         expected = (np.array([2], "<i4").tobytes() + np.array([1.5, 2.0], "<f4").tobytes())
@@ -57,14 +56,14 @@ class TestVecsIO(unittest.TestCase):
     def test_truncated_file_raises(self):
         write_fvecs(self.tmp / "t.fvecs", np.ones((3, 4)))
         raw = (self.tmp / "t.fvecs").read_bytes()
-        (self.tmp / "t.fvecs").write_bytes(raw[:-4])  # drop the last value
+        (self.tmp / "t.fvecs").write_bytes(raw[:-4])
         with self.assertRaisesRegex(ValueError, "truncated or malformed"):
             read_fvecs(self.tmp / "t.fvecs")
 
     def test_inconsistent_header_raises(self):
         write_fvecs(self.tmp / "h.fvecs", np.ones((3, 4)))
         words = np.fromfile(self.tmp / "h.fvecs", dtype="<i4")
-        words[5] = 7  # header of the second vector (record length is 1 + 4 words)
+        words[5] = 7
         words.tofile(self.tmp / "h.fvecs")
         with self.assertRaisesRegex(ValueError, "vector 1 has dimension header 7"):
             read_fvecs(self.tmp / "h.fvecs")
@@ -122,7 +121,6 @@ class TestLoadSift(unittest.TestCase):
             self.assertEqual(x.dtype, np.float32)
             self.assertTrue(np.isfinite(x).all())
             self.assertGreaterEqual(x.min(), 0.0)
-            # SIFT descriptors are integers 0..255 stored as float32 (relevant to precision).
             np.testing.assert_array_equal(x, np.round(x))
             self.assertLessEqual(x.max(), 255.0)
 
@@ -174,7 +172,7 @@ class TestSyntheticBlobs(unittest.TestCase):
         self.assertEqual(x.shape, (301, 4))
         self.assertEqual(y.shape, (301,))
         self.assertEqual(c.shape, (5, 4))
-        np.testing.assert_array_equal(np.bincount(y), [61, 60, 60, 60, 60])  # balanced
+        np.testing.assert_array_equal(np.bincount(y), [61, 60, 60, 60, 60])
         x2, y2, c2 = synthetic_blobs(301, 4, 5, seed=0)
         np.testing.assert_array_equal(x, x2)
         np.testing.assert_array_equal(y, y2)

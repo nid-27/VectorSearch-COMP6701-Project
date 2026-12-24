@@ -27,7 +27,6 @@ class TestPQIndex(unittest.TestCase):
         np.testing.assert_allclose(index.approximate_distances(query), expected)
 
     def test_lookup_distances_match_decoded_vectors_with_many_subspaces(self):
-        # Many sub-spaces and a large codebook exercise the per-sub-space table layout.
         rng = np.random.default_rng(7)
         base = rng.normal(size=(600, 64)).astype(np.float32)
         queries = rng.normal(size=(9, 64)).astype(np.float32)

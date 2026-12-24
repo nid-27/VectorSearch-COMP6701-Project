@@ -15,12 +15,10 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # file output only, no display needed
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
 
-# Palette: first two categorical slots of a validated colour-blind-safe palette, plus
-# neutral inks. Series are also distinguished by marker shape / line style (not colour alone).
 BLUE, ORANGE = "#257de0", "#f47230"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 STYLE = {
@@ -49,14 +47,13 @@ def read_csv(path: Path) -> list[dict]:
 
 
 def save(fig, out: Path, name: str) -> None:
-    for ext in ("png", "pdf"):  # PNG for slides, PDF (vector) for the LaTeX report
+    for ext in ("png", "pdf"):
         fig.savefig(out / f"{name}.{ext}")
     plt.close(fig)
     print(f"wrote {out / name}.png/.pdf")
 
 
 def end_label(ax, x, y, text) -> None:
-    """Direct label at the end of a line (text in ink colour; the marker carries identity)."""
     ax.annotate(text, (x, y), xytext=(6, 0), textcoords="offset points",
                 va="center", fontsize=8, color=INK)
 

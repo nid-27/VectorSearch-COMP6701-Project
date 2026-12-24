@@ -35,7 +35,6 @@ REQUIRED_COLUMNS = {
 
 
 def read_rows(results_dir: Path) -> list[dict]:
-    """Read per-centroid CSVs, or the aggregate CSV as a fallback."""
     per_k_files = [
         results_dir / f"k{k}" / "pq_comparison.csv" for k in (16, 64, 256)
     ]
@@ -80,7 +79,6 @@ def read_rows(results_dir: Path) -> list[dict]:
         expected = ", ".join(str(path) for path in files)
         raise FileNotFoundError(f"No PQ benchmark rows found. Checked: {expected}")
 
-    # Avoid accidentally plotting duplicate configurations if source files overlap.
     unique: dict[tuple[int, int, int], dict] = {}
     for row in rows:
         key = (row["N"], row["M"], row["centroids"])

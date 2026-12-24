@@ -14,17 +14,6 @@ from vecsearch.exact import knn
 
 @dataclass
 class KMeansResult:
-    """Output of ``kmeans``.
-
-    centroids : (k, d) float64 final centroids.
-    labels : (n,) int64, index of the nearest final centroid for every point.
-    inertia : float, sum of squared distances of points to their centroid (final).
-    inertia_history : inertia after initialisation and after every iteration (len n_iter + 1).
-    n_iter : number of update+assignment rounds performed.
-    converged : True if stopped by ``tol`` or no label change (not by the iteration limit).
-    stop_reason : "no_label_change" | "tol" | "max_iter".
-    n_empty_reseeds : total number of empty-cluster re-seeds over the run.
-    """
 
     centroids: np.ndarray
     labels: np.ndarray
@@ -37,34 +26,25 @@ class KMeansResult:
 
 
 def assign(x: np.ndarray, centroids: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Nearest-centroid lookup (exact, squared L2, float64).
 
-    """
     d, i = knn(x, centroids, k=1, dtype=np.float64)
-    if d.ndim == 1:  # single 1-D point
+    if d.ndim == 1:
         return i, d
     return i[:, 0], d[:, 0]
 
 
-# --------------------------------------------------------------------------------------------
-# Initialisation
-# --------------------------------------------------------------------------------------------
-
 def _init_random(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
-    """k distinct data points chosen uniformly at random."""
     return x[rng.choice(len(x), size=k, replace=False)].copy()
 
 
 def _init_kmeanspp(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
-    """k-means++ initialisation: first centroid uniform, subsequent centroids weighted by squared distance to nearest existing centroid.
-    """
     n = len(x)
     centers = np.empty((k, x.shape[1]), dtype=np.float64)
     chosen = np.zeros(n, dtype=bool)
     first = rng.integers(n)
     centers[0] = x[first]
     chosen[first] = True
-    # Direct differences (not the norm expansion): exact and never negative.
+
     d2 = ((x - centers[0]) ** 2).sum(axis=1)
     for j in range(1, k):
         total = d2.sum()
@@ -78,23 +58,16 @@ def _init_kmeanspp(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarra
     return centers
 
 
-# --------------------------------------------------------------------------------------------
-# Lloyd iterations
-# --------------------------------------------------------------------------------------------
-
 def _reseed_empty(labels: np.ndarray, d2: np.ndarray, k: int) -> int:
-    """Re-seed empty clusters in place by moving the worst-fit points into them.
-
-    """
     counts = np.bincount(labels, minlength=k)
     empty = np.flatnonzero(counts == 0)
     if empty.size == 0:
         return 0
-    order = np.argsort(-d2, kind="stable")  # largest error first, ties -> smaller index
+    order = np.argsort(-d2, kind="stable")
     pos = 0
     for c in empty:
         while counts[labels[order[pos]]] < 2:
-            pos += 1  # always terminates: n >= k guarantees a cluster with >= 2 points
+            pos += 1
         p = order[pos]
         counts[labels[p]] -= 1
         labels[p] = c
@@ -105,9 +78,6 @@ def _reseed_empty(labels: np.ndarray, d2: np.ndarray, k: int) -> int:
 
 
 def _update_centroids(x: np.ndarray, labels: np.ndarray, k: int) -> np.ndarray:
-    """Mean of the points in every cluster (all clusters must be non-empty).
-
-    """
     n = len(x)
     onehot = scipy.sparse.csr_matrix(
         (np.ones(n), (labels, np.arange(n))), shape=(k, n)
@@ -125,9 +95,6 @@ def kmeans(
     init: str | np.ndarray = "k-means++",
     seed: int = 0,
 ) -> KMeansResult:
-    """Cluster ``x`` into ``k`` groups with Lloyd's algorithm.
-
-    """
     x = np.asarray(x, dtype=np.float64)
     if x.ndim != 2 or x.shape[0] == 0:
         raise ValueError(f"x must be a non-empty 2-D array, got shape {x.shape}")
@@ -150,7 +117,7 @@ def kmeans(
         else:
             raise ValueError(f"init must be 'k-means++', 'random' or an array, got {init!r}")
     else:
-        centroids = np.array(init, dtype=np.float64)  # copy: never modify the caller's array
+        centroids = np.array(init, dtype=np.float64)
         if centroids.shape != (k, d):
             raise ValueError(f"init array must have shape ({k}, {d}), got {centroids.shape}")
 

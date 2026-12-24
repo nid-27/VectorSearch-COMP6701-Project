@@ -51,7 +51,6 @@ def main(argv=None) -> None:
         np.save(out / f"subset_{stem}.npy", ids)
         nested = None if prev_ids is None else bool(np.isin(prev_ids, ids).all())
         prev_ids = ids
-        # Ties at the 10th / k-th boundary would make recall ill-defined; count them.
         d_more, _ = knn(query, db, k=min(args.k + 1, n), dtype=np.float64)
         ties10 = int((d_more[:, 9] == d_more[:, 10]).sum()) if n > 10 else None
         tiesk = int((d_more[:, args.k - 1] == d_more[:, args.k]).sum()) if n > args.k else None

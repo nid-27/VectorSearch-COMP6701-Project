@@ -58,7 +58,6 @@ def main(argv=None) -> None:
                 lambda: index.search(query, k=args.k, batch_size=args.batch_size),
                 args.repeats, args.warmup))
 
-            # Sanity check: the benchmarked index returns the float64 ground-truth neighbours.
             _, got = index.search(query, k=args.k, batch_size=args.batch_size)
             _, ref = knn(query, db, k=args.k, dtype=np.float64)
             matches_gt = bool(np.array_equal(got, ref))
