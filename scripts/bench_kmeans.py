@@ -57,7 +57,6 @@ def main(argv=None) -> None:
     print(f"training data: base vectors, sub-space {args.subspace} = dims [{lo}, {hi}), "
           f"shape {x.shape}")
 
-    # ---- curves -------------------------------------------------------------------------------
     curve_rows, run_rows = [], []
     for init in ("k-means++", "random"):
         for s in args.seeds:
@@ -76,7 +75,6 @@ def main(argv=None) -> None:
     write_csv(out / "kmeans_curves.csv", curve_rows)
     write_csv(out / "kmeans_curve_runs.csv", run_rows)
 
-    # ---- timings --------------------------------------------------------------------------------
     timing_rows = []
 
     def timed(experiment: str, data: np.ndarray, k: int) -> dict:
@@ -109,7 +107,6 @@ def main(argv=None) -> None:
         xs, _ = subset(x, n, args.subset_seed)
         timed("time_vs_n", xs, args.k)
 
-    # Codebook training: one k-means per sub-space (training only; nothing is encoded).
     def train_all():
         return [kmeans(base[:, j * dsub:(j + 1) * dsub], args.k, n_iter=args.n_iter,
                        tol=args.tol, seed=args.seed) for j in range(args.m)]

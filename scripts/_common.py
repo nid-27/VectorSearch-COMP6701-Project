@@ -15,7 +15,6 @@ import scipy
 
 
 def cpu_model() -> str:
-    """Human-readable CPU name (Windows registry / Linux /proc/cpuinfo / macOS sysctl)."""
     try:
         if sys.platform == "win32":
             import winreg
@@ -31,13 +30,12 @@ def cpu_model() -> str:
             import subprocess
             return subprocess.check_output(
                 ["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
-    except Exception:  # best effort only; never fail an experiment over this
+    except Exception:
         pass
     return platform.processor() or "unknown"
 
 
 def blas_info() -> str:
-    """Name of the BLAS library NumPy is linked against (best effort)."""
     try:
         cfg = np.show_config(mode="dicts")
         blas = cfg["Build Dependencies"]["blas"]
@@ -47,7 +45,6 @@ def blas_info() -> str:
 
 
 def environment() -> dict:
-    """Everything needed to say on what the numbers were produced."""
     threads = {v: os.environ.get(v, "unset") for v in
                ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
     return {
@@ -64,7 +61,6 @@ def environment() -> dict:
 
 
 def time_repeats(fn: Callable[[], object], repeats: int, warmup: int = 1) -> list[float]:
-    """Run ``fn`` ``warmup`` times untimed, then ``repeats`` times; return seconds per run."""
     for _ in range(warmup):
         fn()
     out = []
@@ -76,7 +72,6 @@ def time_repeats(fn: Callable[[], object], repeats: int, warmup: int = 1) -> lis
 
 
 def summarize(times: list[float]) -> dict:
-    """Median and spread (IQR, min, max) of a list of timings in seconds."""
     q = np.percentile(times, [25, 50, 75])
     return {
         "median_s": float(q[1]),

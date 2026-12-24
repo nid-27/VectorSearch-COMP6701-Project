@@ -9,11 +9,6 @@ from vecsearch.kmeans import assign, kmeans
 
 
 class PQIndex:
-    """Product-quantized index using asymmetric squared-L2 distance tables.
-
-    The vector dimension must be divisible by ``m``. Each sub-space has its own
-    ``n_centroids``-entry codebook, and one uint8 code is stored per sub-space.
-    """
 
     def __init__(
         self,
@@ -63,7 +58,6 @@ class PQIndex:
         return 0 if self.codes_ is None else self.codes_.shape[0]
 
     def fit(self, x: np.ndarray) -> PQIndex:
-        """Train one codebook per sub-space and encode all rows in ``x``."""
         vectors = np.asarray(x)
         if vectors.ndim != 2 or vectors.shape[1] != self.dim:
             raise ValueError(f"expected shape (n, {self.dim}), got {vectors.shape}")
@@ -98,7 +92,6 @@ class PQIndex:
     def approximate_distances(
         self, queries: np.ndarray, batch_size: int = 64
     ) -> np.ndarray:
-        """Return asymmetric PQ squared-L2 distances to every indexed vector."""
         self._require_fitted()
         if (
             isinstance(batch_size, bool)
@@ -119,8 +112,6 @@ class PQIndex:
 
         q64 = np.asarray(q, dtype=np.float64)
         codebooks = self.codebooks_.astype(np.float64, copy=False)
-        # One contiguous row of codes per sub-space (a temporary copy; the stored
-        # codes_ keep their (n, m) uint8 layout and memory accounting).
         codes_by_subspace = np.ascontiguousarray(self.codes_.T)
         distances = np.zeros((len(q64), self.ntotal), dtype=np.float64)
         for start in range(0, len(q64), batch_size):
@@ -128,8 +119,6 @@ class PQIndex:
             q_sub = q64[start:stop].reshape(-1, self.m, self.subdim)
             delta = q_sub[:, :, None, :] - codebooks[None, :, :, :]
             table = np.einsum("qmkd,qmkd->qmk", delta, delta, optimize=True)
-            # (m, batch, K): each sub-space's table is contiguous, so the gathers below
-            # read memory sequentially instead of striding across all m tables.
             table = np.ascontiguousarray(table.transpose(1, 0, 2))
             block = np.zeros((stop - start, self.ntotal), dtype=np.float64)
             for j in range(self.m):
@@ -138,7 +127,6 @@ class PQIndex:
         return distances[0] if single else distances
 
     def search(self, queries: np.ndarray, k: int = 10) -> tuple[np.ndarray, np.ndarray]:
-        """Return approximate squared-L2 distances and IDs, sorted nearest-first."""
         k = _check_k(k)
         single = np.asarray(queries).ndim == 1
         distances = self.approximate_distances(queries)
@@ -151,7 +139,6 @@ class PQIndex:
         return out_d, out_i
 
     def memory_bytes(self) -> dict[str, int]:
-        """Stored array sizes, including codebooks and optional retained originals."""
         self._require_fitted()
         codebooks_bytes = int(self.codebooks_.nbytes)
         codes_bytes = int(self.codes_.nbytes)
@@ -164,7 +151,6 @@ class PQIndex:
         }
 
     def nbytes(self) -> int:
-        """Total bytes held by the index's NumPy arrays."""
         return self.memory_bytes()["total_bytes"]
 
     def _require_fitted(self) -> None:

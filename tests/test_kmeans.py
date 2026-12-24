@@ -17,7 +17,6 @@ from vecsearch.kmeans import KMeansResult, assign, kmeans
 
 SIFT_AVAILABLE = (Path(DEFAULT_SIFT_ROOT) / "siftsmall_base.fvecs").is_file()
 
-# Slack for the non-increasing check: floating-point rounding only (decided before running).
 REL_SLACK = 1e-12
 
 
@@ -29,7 +28,6 @@ def assert_non_increasing(tc, history, label=""):
 
 
 def sift_subspace(n=2000, seed=0):
-    """First 16 dimensions (PQ sub-space 0 for m=8) of a seeded subset of the SIFT base."""
     base = load_sift()["base"]
     x, _ = subset(base, n, seed)
     return x[:, :16].astype(np.float64)
@@ -47,9 +45,9 @@ class TestAssign(unittest.TestCase):
         self.assertEqual(labels.shape, (500,))
 
 
-class TestMonotoneInertia(unittest.TestCase):  # check 1 (key test)
+class TestMonotoneInertia(unittest.TestCase):
     def test_blobs_both_inits_many_seeds(self):
-        x, _, _ = synthetic_blobs(1200, 8, 10, seed=0, cluster_std=3.0)  # overlapping blobs
+        x, _, _ = synthetic_blobs(1200, 8, 10, seed=0, cluster_std=3.0)
         for init in ("k-means++", "random"):
             for seed in range(5):
                 r = kmeans(x, 10, n_iter=100, tol=0, init=init, seed=seed)
@@ -67,44 +65,34 @@ class TestMonotoneInertia(unittest.TestCase):  # check 1 (key test)
 
     def test_with_empty_cluster_reseeding(self):
         x, _, _ = synthetic_blobs(400, 3, 4, seed=1, cluster_std=2.0)
-        init = x[[0, 0, 0, 0, 1, 2]]  # four identical centroids -> three empty clusters
+        init = x[[0, 0, 0, 0, 1, 2]]
         r = kmeans(x, 6, n_iter=50, tol=0, init=init)
         self.assertGreater(r.n_empty_reseeds, 0)
         assert_non_increasing(self, r.inertia_history, "(duplicate init)")
 
 
 def purity(labels, y, k):
-    """Fraction of points belonging to the majority true class of their found cluster."""
     return sum(np.bincount(y[labels == c]).max() for c in range(k) if np.any(labels == c)) / len(y)
 
 
 def max_centre_error(centroids, centers):
-    """Largest distance between found and true centres after optimal one-to-one matching."""
     cost = ((centroids[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)
     rows, cols = linear_sum_assignment(cost)
     return np.sqrt(cost[rows, cols]).max()
 
 
-class TestRecoversBlobs(unittest.TestCase):  # check 2
-    # Centres >= 16.6 apart, noise std 0.5 -> blobs are well separated.
-    # Expected centre error of a mean of ~300 points, std 0.5 in 5-D: ~0.5*sqrt(5/300) = 0.065.
+class TestRecoversBlobs(unittest.TestCase):
     def setUp(self):
         self.x, self.y, self.centers = synthetic_blobs(
             1500, 5, 5, seed=0, cluster_std=0.5, center_box=10.0)
 
     def test_lloyd_recovers_blobs_from_one_point_per_blob(self):
-        # Initialise with the first data point of each true blob: tests the Lloyd iterations.
         init = np.stack([self.x[np.flatnonzero(self.y == c)[0]] for c in range(5)])
         r = kmeans(self.x, 5, n_iter=100, init=init)
         self.assertGreaterEqual(purity(r.labels, self.y, 5), 0.999)
         self.assertLess(max_centre_error(r.centroids, self.centers), 0.2)
 
     def test_kmeanspp_best_of_seeds_recovers_and_failures_are_local_minima(self):
-        # k-means++ is a randomised init with only an *expected* quality guarantee: an unlucky
-        # draw can place two centres in one blob (seed 0 does exactly this here: a ~0.6 %
-        # probability pick), and Lloyd cannot move a centroid across such a gap. So we check
-        # (i) the lowest-inertia run over seeds 0..9 recovers the blobs, and (ii) every run that
-        # does not recover them has strictly higher inertia, i.e. it is a local minimum.
         runs = [kmeans(self.x, 5, n_iter=100, seed=s) for s in range(10)]
         best = min(runs, key=lambda r: r.inertia)
         self.assertGreaterEqual(purity(best.labels, self.y, 5), 0.999)
@@ -114,7 +102,7 @@ class TestRecoversBlobs(unittest.TestCase):  # check 2
                 self.assertGreater(r.inertia, best.inertia * 1.01, f"seed {s}")
 
 
-class TestDeterminism(unittest.TestCase):  # check 3
+class TestDeterminism(unittest.TestCase):
     def setUp(self):
         self.x, _, _ = synthetic_blobs(800, 6, 12, seed=3, cluster_std=2.5)
 
@@ -139,9 +127,8 @@ class TestDeterminism(unittest.TestCase):  # check 3
         np.testing.assert_array_equal(init, before)
 
 
-class TestEdgeCases(unittest.TestCase):  # check 4 and errors
+class TestEdgeCases(unittest.TestCase):
     def test_k_equals_n_gives_zero_inertia(self):
-        # Integer-valued distinct points (like SIFT) so distances are computed exactly.
         rng = np.random.default_rng(5)
         x = np.unique(rng.integers(0, 50, size=(60, 3)), axis=0).astype(np.float64)
         for init in ("k-means++", "random"):
@@ -174,10 +161,10 @@ class TestEdgeCases(unittest.TestCase):  # check 4 and errors
             kmeans(np.zeros((0, 2)), 1)
 
 
-class TestEmptyClusters(unittest.TestCase):  # check 5
+class TestEmptyClusters(unittest.TestCase):
     def test_duplicate_initial_centroids(self):
         x, _, _ = synthetic_blobs(300, 4, 3, seed=7)
-        init = np.repeat(x[:1], 5, axis=0)  # all 5 centroids identical -> 4 empty clusters
+        init = np.repeat(x[:1], 5, axis=0)
         r = kmeans(x, 5, n_iter=30, init=init)
         self.assertGreaterEqual(r.n_empty_reseeds, 4)
         self.assertTrue(np.isfinite(r.centroids).all())
@@ -185,7 +172,6 @@ class TestEmptyClusters(unittest.TestCase):  # check 5
         self.assertEqual(np.bincount(r.labels, minlength=5).min() > 0, True)
 
     def test_fewer_distinct_points_than_k(self):
-        # Only 3 distinct points but k=5: some clusters must end up duplicated/empty.
         x = np.repeat(np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]), 10, axis=0)
         for init in ("k-means++", "random"):
             r = kmeans(x, 5, init=init, seed=0)
@@ -195,9 +181,9 @@ class TestEmptyClusters(unittest.TestCase):  # check 5
 
 
 class TestConsistencyAndStopping(unittest.TestCase):
-    def test_labels_consistent_with_centroids(self):  # check 6
+    def test_labels_consistent_with_centroids(self):
         x, _, _ = synthetic_blobs(700, 5, 8, seed=8, cluster_std=3.0)
-        for n_iter, tol in ((2, 0.0), (25, 1e-4), (200, 0.0)):  # max_iter, tol, no_label_change
+        for n_iter, tol in ((2, 0.0), (25, 1e-4), (200, 0.0)):
             r = kmeans(x, 8, n_iter=n_iter, tol=tol, seed=1)
             labels, d2 = assign(x, r.centroids)
             np.testing.assert_array_equal(r.labels, labels)
@@ -219,21 +205,17 @@ class TestConsistencyAndStopping(unittest.TestCase):
         self.assertEqual(r.labels.dtype, np.int64)
 
 
-class TestCompareScipy(unittest.TestCase):  # check 7 (comparison only)
+class TestCompareScipy(unittest.TestCase):
     def _compare(self, x, k, seed):
         init = x[np.random.default_rng(seed).choice(len(x), k, replace=False)]
         n_iter = 30
         ours = kmeans(x, k, n_iter=n_iter, tol=0, init=init)
         self.assertEqual(ours.n_empty_reseeds, 0, "comparison only meaningful without empties")
         with warnings.catch_warnings():
-            warnings.simplefilter("error")  # fail if scipy hits an empty cluster
+            warnings.simplefilter("error")
             c_ref, l_ref = kmeans2(x, init.copy(), iter=n_iter, minit="matrix")
-        # Note: kmeans2's loop is `label = vq(data, code); code = update(data, label)`, so the
-        # labels it returns are from BEFORE its last centroid update and need not match its
-        # returned centroids. The like-for-like reference is the assignment to its centroids.
         l_ref = vq(x, c_ref)[0]
         inertia_ref = ((x - c_ref[l_ref]) ** 2).sum()
-        # Same algorithm from the same start: should reach the same solution.
         np.testing.assert_array_equal(ours.labels, l_ref)
         np.testing.assert_allclose(ours.centroids, c_ref, rtol=1e-9, atol=1e-9)
         self.assertAlmostEqual(ours.inertia / inertia_ref, 1.0, places=9)

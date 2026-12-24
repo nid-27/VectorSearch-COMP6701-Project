@@ -1,10 +1,10 @@
-# VectorSearch-COMP6701-Project
+# Vector Search COMP6701 project
 
-## Exact search + k-means (`vecsearch/`)
+## Exact search, k-means and product quantisation
 
-Package with the exact nearest-neighbour baseline / ground truth (`vecsearch/exact.py`), k-means from scratch (`vecsearch/kmeans.py`), product-quantized search (`vecsearch/pq.py`) and the SIFT10K loader (`vecsearch/data.py`).
+This contains code for an exact nearest neighbour baseline/ground truth (vecsearch/exact.py), k-means (vecsearch/kmeans.py), product-quantised search (vecsearch/pq.py) and a SIFT10K data loader (vecsearch/data.py) as well as Recall@K evaluation functions (vecsearch/evaluation.py).
 
-Only Python 3.10+, NumPy, SciPy and Matplotlib are used.
+Python 3.10+, NumPy, SciPy and Matplotlib are used.
 
 ### Setup
 
@@ -17,114 +17,105 @@ pip install -r requirements.txt
 
 ### Data
 
-We use **ANN_SIFT10K ("siftsmall")** from the TEXMEX corpus (<http://corpus-texmex.irisa.fr/>, file `siftsmall.tar.gz`). Only two of its files are used, placed here:
+We use the ANN_SIFT10K (‘siftsmall’) data from the TEXMEX collection (http://corpus-texmex.irisa.fr/ – file siftsmall.tar.gz). Just two files are used and are stored at:
 
 ```text
 data/sift/siftsmall_base.fvecs    10,000 x 128 float32 (database; also k-means training data)
 data/sift/siftsmall_query.fvecs      100 x 128 float32 (queries; never used for training)
 ```
 
-Ground truth is computed by our own exact search for every database size. Another folder can be passed with `--data-root` to every script. The loader checks shapes, dtype float32, finiteness and non-negativity.
+Ground-truth is produced using our own exact search approach for each database size. An alternative data directory may be specified using --data-root for each script that loads SIFT data. The data loader verifies that data has correct shape, is of type float32 and is both finite and non-negative.
 
-### Run the tests
+### Running tests
 
-All commands are run from the repository root.
+From within the project root directory, run:
 
 ```bash
 python -m unittest discover tests -v
 ```
+Tests cover data loading, exact search, k-means, product-quantised search and Recall@K.
 
-### Regenerate existing results and figures
+### Reproducing results and plots
 
-| Command | Output |
-|---|---|
-| `python -m scripts.make_ground_truth` | `results/gt_N{N}_seed0.npy` (exact top-100 IDs, indexing the subset), `results/gt_N{N}_seed0_dist.npy`, `results/subset_N{N}_seed0.npy` (base rows of the subset), `results/gt_manifest_seed0.json`, for N in {1000, 2000, 5000, 10000} |
-| `python -m scripts.bench_exact` | `results/exact_timing.csv`, `results/exact_timing_meta.json` |
-| `python -m scripts.bench_kmeans` | `results/kmeans_curves.csv`, `results/kmeans_curve_runs.csv`, `results/kmeans_timing.csv`, `results/kmeans_meta.json` |
-| `python -m scripts.plot_results` | `figures/exact_query_time_vs_N.{png,pdf}`, `figures/kmeans_inertia_vs_iter.{png,pdf}`, `figures/kmeans_time.{png,pdf}` |
+The following commands produce:
+- `python -m scripts.make_ground_truth` — `results/gt_N{N}_seed0.npy` (exact top-100 nearest neighbour IDs – for a sub-set), `results/gt_N{N}_seed0_dist.npy` and `results/subset_N{N}_seed0.npy` (base set of subset rows). Also produced is `results/gt_manifest_seed0.json`. For N = 1000, 2000, 5000 and 10000.
+- `python -m scripts.bench_exact` — `results/exact_timing.csv` and `results/exact_timing_meta.json`.
+- `python -m scripts.bench_kmeans` — `results/kmeans_curves.csv`, `results/kmeans_curve_runs.csv`, `results/kmeans_timing.csv` and `results/kmeans_meta.json`.
+- `python -m scripts.plot_results` — `figures/exact_query_time_vs_N.{png,pdf}`, `figures/kmeans_inertia_vs_iter.{png,pdf}` and `figures/kmeans_time.{png,pdf}`.
 
-Every script takes `--help`; seeds, sizes and repeat counts are arguments, and are saved with the results together with the CPU, core count, BLAS and library versions.
+Scripts with command-line options accept --help. Seeds, database sizes and number of repeats can be supplied where applicable. Benchmark settings are saved along with machine, number of cores, BLAS and library version information.
 
-### Product quantization and ADC
+### Product quantisation and ADC
 
-`PQIndex` trains a separate k-means codebook for each of `m` equal-width vector subspaces, stores one uint8 centroid ID per subspace, then ranks vectors using asymmetric squared-L2 lookup tables. `m` controls the code size (`m` bytes/vector with up to 256 centroids); the codebooks are float32.
+For m equally-sized subspaces of vectors, a k-means code-book is learnt for each. For each vector, one uint8 code identifies which code-book centre it belongs to. Vectors are then ranked using asymmetric L2 distance look-up tables. The code-length is m bytes per vector (with up to 256 centres) and code-books are stored as float32.
 
 ```python
 from vecsearch.pq import PQIndex
-
 index = PQIndex(dim=128, m=8, n_centroids=256, n_iter=25, seed=0).fit(db)
 approx_dist, pred = index.search(query, k=10)
 ```
+### PQ testing and experiments
 
-### PQ benchmarking and experiments
+An approximate nearest neighbour search is compared with the exact search baseline. The following are measured:
 
-The PQ benchmark compares approximate nearest-neighbour search against the exact-search baseline. It measures:
+- Recall@10 – compared with exact search.
+- Time taken to construct a PQ index.
+- Time and per-query time taken to perform PQ searches.
+- PQ memory usage (for both codes and code-books) plus (optionally) original vectors.
+- Exact search index and query times and memory usage.
+- Compression factor compared with exact memory usage.
 
-- Recall@10 against exact nearest-neighbour results.
-- PQ indexing/build time.
-- PQ query time and per-query latency.
-- PQ storage, including encoded vector codes, float32 codebooks and optionally retained original vectors.
-- Exact-search indexing time, query time and storage.
-- Compression ratio relative to exact storage.
+Both the database and query sets are used for these tests. However, query vectors are not used to learn the PQ code-books.
 
-The benchmark uses the SIFT10K database and query vectors. Query vectors are not used to train the PQ codebooks.
+### Experimental parameters
 
-#### Experimental configuration
+The following parameters are varied in the experiments:
 
-The experiments vary the following parameters:
+- Database size (`--sizes`) 1,000 2,000 5,000 10,000
+- Number of sub-quantisers (`--subquantizers`) 4 8 16 32
+- Number of centres per sub-quantiser (`--n-centroids`) 16 64 256
+- Maximum number of k-means iterations (`--n-iter`) 25
+- Recall (`--k`) 10
+- Random seed (`--seed`) 0
+- Number of times to repeat tests (`--repeats`) 5
+- Number of ‘warm-up’ runs to ignore (`--warmup`) 1
 
-| Parameter | Values |
-|---|---|
-| Database size (`--sizes`) | 1,000; 2,000; 5,000; 10,000 |
-| Number of subquantizers (`--subquantizers`) | 4; 8; 16; 32 |
-| Number of centroids per subquantizer (`--n-centroids`) | 16; 64; 256 |
-| K-means iterations (`--n-iter`) | 25 |
-| Recall evaluation (`--k`) | 10 |
-| Random seed (`--seed`) | 0 |
-| Timing repetitions (`--repeats`) | 5 |
-| Warmup runs (`--warmup`) | 1 |
+For each fixed number of centres, four different database sizes and four sub-quantiser options are tested – giving 16 different PQ options per centre count and 48 different PQ options across all three centre counts.
 
-Each experiment evaluates four database sizes and four subquantizer configurations for a fixed centroid count.
+### Computer resources
+The experiments were run in a single local CPU process using Windows 11, an AMD Ryzen 9 270 w/ Radeon 780M Graphics, 16 logical cores, Python 3.12.10, NumPy 2.5.5, SciPy 1.18.1 and SciPy-OpenBLAS 0.3.34.237.2. No GPU compute was used.
 
-#### Run the PQ benchmark
+As indicated by the median build and query durations, the three PQ scans take around 5 minutes (including 5 repeated scans, plus one pre-scanning phase and the last indexing and querying phases) on this computer. As mentioned above, this may differ across computers.
 
-Run all commands from the repository root.
+Neither physical and nor process memory was monitored and therefore we cannot provide information regarding how much memory was used. However, both an exact index and a PQ index took up at most 5,200,000 and 451,072 bytes respectively for these tests. Again, these are not maximum process memory utilisation values.
 
-To run the 16-centroid experiment:
+### Running the PQ tests
 
+Again, all commands are executed from within the project root.
+For the 16-centre case:
 ```bash
 python -m scripts.bench_pq --sizes 1000 2000 5000 10000 --subquantizers 4 8 16 32 --n-centroids 16 --n-iter 25 --repeats 5 --warmup 1 --out results/k16
 ```
-
-To run the 64-centroid experiment:
-
+For the 64-centre case:
 ```bash
 python -m scripts.bench_pq --sizes 1000 2000 5000 10000 --subquantizers 4 8 16 32 --n-centroids 64 --n-iter 25 --repeats 5 --warmup 1 --out results/k64
 ```
-
-To run the 256-centroid experiment:
-
+For the 256-centre case:
 ```bash
 python -m scripts.bench_pq --sizes 1000 2000 5000 10000 --subquantizers 4 8 16 32 --n-centroids 256 --n-iter 25 --repeats 5 --warmup 1 --out results/k256
 ```
-
-A smaller benchmark can also be run for a quick check:
-
+A limited test may also be executed to provide a fast initial check:
 ```bash
 python -m scripts.bench_pq --sizes 1000 --subquantizers 4 8 --n-centroids 64 --n-iter 5 --repeats 2 --warmup 1
 ```
+### Test results
 
-#### Benchmark output
+For each test the following files are produced:
 
-Each benchmark run produces:
+- `pq_comparison.csv` – PQ and exact test results for different options.
+- `pq_comparison_meta.json` – test parameters, machine details and information about index-memory accounting.
 
-| File | Description |
-|---|---|
-| `pq_comparison.csv` | PQ and exact-search measurements for each configuration |
-| `pq_comparison_meta.json` | Experimental settings, environment information and memory-accounting description |
-
-The centroid experiments are stored separately:
-
+Separately, the centre tests produce:
 ```text
 results/
 ├── k16/
@@ -137,24 +128,42 @@ results/
     ├── pq_comparison.csv
     └── pq_comparison_meta.json
 ```
+Recall, index and query times are provided along with both the PQ code-book and encoded memory (and optionally original vectors). Both PQ and exact memories are also given together with the compression factor.
+As mentioned above, PQ memory comprises code-books (float32) and codes (uint8). If original vectors are kept then these (as float32) are also counted. Exact memory comprises database vectors (float32) plus pre-computed squared vector norms.
+Metadata includes test parameters, Python and library versions, machine details, CPU information, number of logical CPU cores and BLAS information to assist in reproducing tests.
 
-The CSV records recall, indexing time, query time, per-query latency, PQ codebook bytes, encoded-vector bytes, optional original-vector bytes, total PQ storage, exact storage and compression ratio.
+### Testing and verification
 
-PQ memory accounting includes the float32 codebooks and uint8 vector codes. When original-vector retention is enabled, the retained float32 vectors are also included. Exact storage includes the float32 database vectors and cached squared norms.
+Recall@K is evaluated using functions in vecsearch/evaluation.py. For each query, predicted and exact neighbour IDs are compared and mean Recall@K across all queries is determined.
+To verify the PQ test results:
+```bash
+python -m scripts.validate_pq_results
+```
+This script verifies all 48 test options (and required options) and confirms that valid Recall@K values have been obtained.
+### Producing PQ plots
 
-The metadata records the benchmark settings, Python and library versions, platform, CPU, logical core count and BLAS information to support reproducibility.
+To create five PNG and PDF plots of PQ test results:
+```bash
+python -m scripts.visualize_pq
+```
+Plots are saved in the figures directory as:
 
-### API reference
+- `pq_recall_at_10`
+- `pq_query_time`
+- `pq_storage`
+- `pq_build_time`
+- `pq_speedup`
 
+### API
 ```python
 from vecsearch.exact import knn, ExactIndex
 dist, idx = knn(queries, base, k=10)  # squared L2, ascending, ties -> smaller index
-
 from vecsearch.kmeans import kmeans, assign
 res = kmeans(x_sub, 256, n_iter=25, seed=0)  # res.centroids (k, d) float64, res.labels, ...
 codes, _ = assign(x_sub, res.centroids)  # nearest-centroid IDs (PQ encoding)
-
 from vecsearch.pq import PQIndex
 pq = PQIndex(dim=128, m=8, n_centroids=256).fit(base)
 approx_dist, approx_idx = pq.search(queries, k=10)  # lookup-table approximate squared L2
+from vecsearch.evaluation import recall_at_k
+recall = recall_at_k(pred, ground_truth, k=10)
 ```

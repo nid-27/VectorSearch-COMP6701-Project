@@ -53,8 +53,6 @@ class TestRecallAtK(unittest.TestCase):
             [5, 10, 11, 12]
         ])
 
-        # First query: 3/4; second query: 1/4.
-        # Mean Recall@4 = (0.75 + 0.25) / 2 = 0.5.
         self.assertEqual(recall_at_k(predicted, truth, 4), 0.5)
 
     def test_k_larger_than_available_results(self):
